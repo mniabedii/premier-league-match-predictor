@@ -13,6 +13,9 @@ FEATURE_COLUMNS = [
     "away_season_points_per_game",
     "away_season_goals_for_per_game",
     "away_season_goals_against_per_game",
+    "ppg_diff_last_5",
+    "season_points_diff",
+    "goals_for_diff_last_5",
 ]
 
 TARGET_COLUMN = "result"
