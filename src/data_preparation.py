@@ -109,23 +109,13 @@ def load_and_clean_season(season: str):
     return matches_of_season
 
 
+from src.config import ALL_SEASONS
+
+
 def load_all_seasons():
-    seasons = [
-        "2016/17",
-        "2017/18",
-        "2018/19",
-        "2019/20",
-        "2020/21",
-        "2021/22",
-        "2022/23",
-        "2023/24",
-        "2024/25",
-        "2025/26",
-    ]
+    all_matches = []
 
-    all_matches = list()
-
-    for season in seasons:
+    for season in ALL_SEASONS:
         all_matches.extend(load_and_clean_season(season))
 
     return all_matches
