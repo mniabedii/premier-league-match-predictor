@@ -156,20 +156,6 @@ def build_match_features(df: pd.DataFrame):
         away_features, on=["season", "date", "matchweek", "away_team"], how="left"
     )
 
-    # add matchup features
-    match_features["ppg_diff_last_5"] = (
-        match_features["home_points_per_game_5"]
-        - match_features["away_points_per_game_5"]
-    )
-    match_features["season_points_diff"] = (
-        match_features["home_season_points_per_game"]
-        - match_features["away_season_points_per_game"]
-    )
-    match_features["goals_diff_for_last_5"] = (
-        match_features["home_goals_for_per_game_5"]
-        - match_features["away_goals_for_per_game_5"]
-    )
-
     match_features["home_venue_points_per_game_5"] = match_features[
         "home_venue_points_per_game_5"
     ].fillna(match_features["home_points_per_game_5"])

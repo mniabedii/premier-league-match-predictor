@@ -1,21 +1,18 @@
 FEATURE_COLUMNS = [
     "home_points_per_game_5",
-    "away_points_per_game_5",
     "home_goals_for_per_game_5",
-    "away_goals_for_per_game_5",
     "home_goals_against_per_game_5",
-    "away_goals_against_per_game_5",
     "home_venue_points_per_game_5",
-    "away_venue_points_per_game_5",
     "home_season_points_per_game",
-    "away_season_points_per_game",
     "home_season_goals_for_per_game",
-    "away_season_goals_for_per_game",
     "home_season_goals_against_per_game",
+    "away_points_per_game_5",
+    "away_goals_for_per_game_5",
+    "away_goals_against_per_game_5",
+    "away_venue_points_per_game_5",
+    "away_season_points_per_game",
+    "away_season_goals_for_per_game",
     "away_season_goals_against_per_game",
-    "ppg_diff_last_5",
-    "season_points_diff",
-    "goals_diff_for_last_5",
 ]
 
 TARGET_COLUMN = "result"
