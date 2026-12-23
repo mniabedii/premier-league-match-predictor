@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Premier League Match Predictor</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      display: grid;
+      place-items: center;
+      min-block-size: 100vh;
+      margin: 0;
+      padding: 1rem;
+      background: radial-gradient(ellipse at 50% 0%, #e2ece3, #f4f6f0 72%);
+      color: #192e24;
+      font: 1rem/1.5 system-ui, sans-serif;
+    }
+
+    main {
+      inline-size: min(100%, 40rem);
+      padding: clamp(1.25rem, 5vw, 2.5rem);
+      border: 1px solid #d9e3db;
+      border-radius: 1.25rem;
+      background: #fff;
+      box-shadow: 0 1rem 2.5rem #203b2410, 0 0.125rem 0.375rem #203b2409;
+    }
+
+    .teams {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+    }
+
+    label {
+      display: block;
+      margin-block-end: 0.5rem;
+      font-size: 0.875rem;
+      font-weight: 650;
+    }
+
+    .select-wrap { position: relative; }
+
+    .select-wrap::after {
+      position: absolute;
+      inset-block-start: 50%;
+      inset-inline-end: 1rem;
+      inline-size: 0.4rem;
+      block-size: 0.4rem;
+      border: solid #496357;
+      border-width: 0 2px 2px 0;
+      transform: translateY(-70%) rotate(45deg);
+      pointer-events: none;
+      content: "";
+    }
+
+    select, button {
+      inline-size: 100%;
+      min-block-size: 3.25rem;
+      border-radius: 0.625rem;
+      font: inherit;
+    }
+
+    select {
+      appearance: none;
+      padding: 0.625rem 2.25rem 0.625rem 0.875rem;
+      border: 1px solid #adbfb2;
+      background: #fafcf9;
+      color: inherit;
+      text-overflow: ellipsis;
+    }
+
+    select:invalid { color: #496357; }
+    select option { color: #192e24; }
+
+    button {
+      margin-block-start: 1.5rem;
+      padding: 0.625rem 1rem;
+      border: 1px solid transparent;
+      background: #176045;
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button:enabled:hover { background: #114b36; }
+    select:enabled { cursor: pointer; }
+    select:disabled { opacity: 0.72; }
+    button:disabled { background: #e4ebe5; color: #4b5f53; cursor: default; }
+
+    :is(select, button):focus-visible {
+      outline: 3px solid #237957;
+      outline-offset: 3px;
+    }
+
+    output {
+      display: block;
+      min-block-size: 1.5em;
+      margin-block-start: 1.25rem;
+      color: #496357;
+      text-align: center;
+      text-wrap: balance;
+      overflow-wrap: anywhere;
+    }
+
+    output[data-state="result"] {
+      color: #192e24;
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+    }
+
+    output[data-state="error"] { color: #9b3030; }
+
+    @media (max-width: 30rem) {
+      .teams { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    @media (forced-colors: active) {
+      select { appearance: auto; }
+      .select-wrap::after { display: none; }
+      button { border-color: ButtonText; }
+    }
+  </style>
+</head>
+<body>
+  <main aria-label="Premier League match predictor">
+    <form id="fixture">
+      <div class="teams">
+        <div>
+          <label for="home">Home team</label>
+          <div class="select-wrap">
+            <select id="home" name="home" required disabled>
+              <option value="" disabled selected>Select a team</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="away">Away team</label>
+          <div class="select-wrap">
+            <select id="away" name="away" required disabled>
+              <option value="" disabled selected>Select a team</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <button type="submit" disabled>Predict</button>
+    </form>
+    <output form="fixture" for="home away" role="status" aria-live="polite">Loading teams…</output>
+  </main>
+
+  <script>
+    const form = document.querySelector("#fixture");
+    const home = document.querySelector("#home");
+    const away = document.querySelector("#away");
+    const button = form.querySelector("button");
+    const output = document.querySelector("output");
+    const percent = new Intl.NumberFormat("en", { style: "percent" });
+
+    function show(message, state = "status") {
+      output.textContent = message;
+      output.dataset.state = state;
+    }
+
+    async function request(path) {
+      const response = await fetch(path, { signal: AbortSignal.timeout(15000) });
+      if (!response.ok) throw new Error(`Request failed (${response.status})`);
+      return response.json();
+    }
+
+    function updateSelections() {
+      for (const [select, other] of [[home, away], [away, home]]) {
+        for (const option of select.options) {
+          option.disabled = !option.value || option.value === other.value;
+        }
+      }
+      button.disabled = !home.value || !away.value || home.value === away.value;
+    }
+
+    async function loadTeams() {
+      try {
+        const { teams } = await request("/api/teams");
+        for (const team of teams) {
+          home.add(new Option(team, team));
+          away.add(new Option(team, team));
+        }
+        home.disabled = away.disabled = false;
+        updateSelections();
+        show("");
+      } catch {
+        show("Couldn’t load teams. Refresh to try again.", "error");
+      }
+    }
+
+    form.addEventListener("change", () => {
+      updateSelections();
+      show("");
+    });
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (button.disabled) return;
+
+      const teams = { home: home.value, away: away.value };
+      home.disabled = away.disabled = button.disabled = true;
+      show("Predicting…");
+
+      try {
+        const result = await request(`/api/predict?${new URLSearchParams(teams)}`);
+        const homeResult = `${teams.home} ${percent.format(result.home)}`;
+        const awayResult = `${teams.away} ${percent.format(result.away)}`;
+        show(`${homeResult} — Draw ${percent.format(result.draw)} — ${awayResult}`, "result");
+      } catch {
+        show("Prediction unavailable. Try again.", "error");
+      } finally {
+        home.disabled = away.disabled = false;
+        updateSelections();
+      }
+    });
+
+    loadTeams();
+  </script>
+</body>
+</html>
